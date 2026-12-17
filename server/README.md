@@ -6,7 +6,7 @@ The Express API uses Supabase PostgreSQL. The browser only connects to this API;
 
 1. Create a Supabase project.
 2. In the Supabase dashboard, open **Connect** and copy the PostgreSQL **Session pooler** connection string. Use the session pooler for the long-running Render API service.
-3. Copy `.env.example` to `.env` and set `DATABASE_URL` to that connection string. Keep the password private.
+3. If Supabase provides a root CA certificate for your connection, download it from the project's database SSL settings. Set `DATABASE_URL`, `DATABASE_SSL=true`, and `DATABASE_CA_CERT` (the complete PEM certificate) in `.env`. Keep the connection string and certificate private.
 4. Initialize the empty database:
 
    ```bash
@@ -35,7 +35,7 @@ The Express API uses Supabase PostgreSQL. The browser only connects to this API;
 
 ## Render environment
 
-Set `DATABASE_URL`, `DATABASE_SSL=true`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `CLIENT_ORIGIN` in the Render service environment. Set `CLIENT_ORIGIN` to the deployed Netlify origin. Initialize the schema against Supabase with `npm run db:init` before deploying the API.
+Set `DATABASE_URL`, `DATABASE_SSL=true`, `DATABASE_CA_CERT` when required by the Supabase certificate, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `CLIENT_ORIGIN` in the Render service environment. Set `CLIENT_ORIGIN` to the deployed Netlify origin. Initialize the schema against Supabase with `npm run db:init` before deploying the API.
 
 ## Frontend environment
 

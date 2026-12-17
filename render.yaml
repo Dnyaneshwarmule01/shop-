@@ -21,3 +21,5 @@ services:
         sync: false
       - key: DATABASE_SSL
         value: true
+      - key: DATABASE_CA_CERT
+        sync: false

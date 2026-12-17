@@ -11,7 +11,7 @@ async function startServer() {
     await testConnection();
   } catch (error) {
     console.warn(
-      `Warning: MySQL connection check failed (${error.message}). Check server/.env and ensure MySQL is running.`
+      `Warning: PostgreSQL connection check failed (${error.message}). Check DATABASE_URL, DATABASE_SSL, and DATABASE_CA_CERT.`
     );
   }
 
