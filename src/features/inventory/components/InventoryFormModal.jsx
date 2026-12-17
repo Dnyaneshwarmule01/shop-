@@ -19,6 +19,7 @@ const createEmptyForm = (categories) => ({
 export function InventoryFormModal({ isOpen, onClose, initialProduct, onSave, categories = [] }) {
   const [formValues, setFormValues] = useState(() => createEmptyForm(categories));
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const isEditing = Boolean(initialProduct);
@@ -42,10 +43,12 @@ export function InventoryFormModal({ isOpen, onClose, initialProduct, onSave, ca
       setFormValues(createEmptyForm(categories));
     }
     setErrors({});
+    setSubmitError('');
   }, [isOpen, initialProduct, categories]);
 
   const handleChange = (field) => (e) => {
     setFormValues((prev) => ({ ...prev, [field]: e.target.value }));
+    setSubmitError('');
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
@@ -60,6 +63,7 @@ export function InventoryFormModal({ isOpen, onClose, initialProduct, onSave, ca
     }
 
     setSubmitting(true);
+    setSubmitError('');
     try {
       await onSave({
         name: formValues.name.trim(),
@@ -72,6 +76,8 @@ export function InventoryFormModal({ isOpen, onClose, initialProduct, onSave, ca
         lowStockThreshold: Number(formValues.lowStockThreshold),
       });
       onClose();
+    } catch (error) {
+      setSubmitError(error.message || 'Unable to save product. Check the API and database connection.');
     } finally {
       setSubmitting(false);
     }
@@ -85,6 +91,11 @@ export function InventoryFormModal({ isOpen, onClose, initialProduct, onSave, ca
       maxWidth="max-w-lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {submitError && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {submitError}
+          </p>
+        )}
         <Input
           id="product-name"
           label="Product Name"
