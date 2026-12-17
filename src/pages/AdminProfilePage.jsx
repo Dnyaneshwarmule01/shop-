@@ -17,7 +17,7 @@ import { Modal } from '../components/ui/Modal';
 import { useAuth } from '../context/AuthContext';
 import { useShopProfile } from '../context/ShopProfileContext';
 
-function getInitials(name = 'Admin') {
+function getInitials(name = '') {
   return name
     .split(' ')
     .filter(Boolean)
@@ -68,7 +68,7 @@ function AdminProfilePage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [isEditing, setIsEditing] = useState(false);
-  const name = user?.name || 'Admin';
+  const name = user?.name || '';
 
   useEffect(() => {
     setFormValues(createFormValues(user, shopProfile));
@@ -171,7 +171,7 @@ function AdminProfilePage() {
                 </div>
                 <div className="pb-1">
                   <h2 className="text-xl font-bold text-slate-900">{name}</h2>
-                  <p className="mt-0.5 text-sm text-slate-500">{user?.role || 'Owner'}</p>
+                  <p className="mt-0.5 text-sm text-slate-500">{user?.role || 'Not provided'}</p>
                 </div>
               </div>
               <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
@@ -192,7 +192,7 @@ function AdminProfilePage() {
             <div className="mt-7 grid gap-3 sm:grid-cols-2">
               <ProfileDetail icon={UserRound} label="Full name" value={user?.name} />
               <ProfileDetail icon={AtSign} label="Email address" value={user?.email} />
-              <ProfileDetail icon={ShieldCheck} label="Account role" value={user?.role || 'Owner'} />
+              <ProfileDetail icon={ShieldCheck} label="Account role" value={user?.role} />
               <ProfileDetail icon={IdCard} label="Account ID" value={user?.id} />
             </div>
 

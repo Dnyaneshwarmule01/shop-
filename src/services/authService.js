@@ -8,9 +8,9 @@ export const authService = {
       return {
         user: {
           id: 'USR-001',
-          name: 'Shop Admin',
+          name: import.meta.env.VITE_MOCK_USER_NAME || '',
           email: credentials.email,
-          role: 'Owner',
+          role: import.meta.env.VITE_MOCK_USER_ROLE || '',
           ...(savedUser || {}),
           email: credentials.email,
         },

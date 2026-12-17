@@ -9,7 +9,7 @@ import { isLowOrOutOfStock } from '../../features/inventory';
 import { NAV_ITEMS } from './navItems';
 import shopLogo from '../../assets/images/shop-logo.svg';
 
-function getInitials(name = 'Admin') {
+function getInitials(name = '') {
   return name
     .split(' ')
     .filter(Boolean)
@@ -29,7 +29,7 @@ export function Topbar({ onMenuClick }) {
     NAV_ITEMS[0];
 
   const lowStockCount = products.filter((item) => isLowOrOutOfStock(item)).length;
-  const initials = getInitials(user?.name || 'Shop Admin');
+  const initials = getInitials(user?.name);
 
   return (
     <header className="sticky top-0 z-20 shrink-0 border-b border-slate-200 bg-white/95 text-slate-900 shadow-xs backdrop-blur lg:shadow-none">
@@ -93,16 +93,16 @@ export function Topbar({ onMenuClick }) {
           >
             <div
               className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 ring-1 ring-blue-200"
-              title={user?.name || 'Admin'}
+              title={user?.name || 'Account'}
             >
               {initials}
             </div>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium text-slate-800">
-                {user?.name || 'Admin'}
+                {user?.name || 'Account'}
               </p>
               <p className="text-xs text-slate-500">
-                {user?.role || 'Owner'}
+                {user?.role || 'Not provided'}
               </p>
             </div>
           </Link>
