@@ -1,38 +1,42 @@
-# Shop Management System — Backend (Node.js + Express + MySQL)
+# Shop Management API (Supabase PostgreSQL)
 
-## Setup
+The Express API uses Supabase PostgreSQL. The browser only connects to this API; keep the Supabase database URL on the server and never put it in a `VITE_` variable.
 
-1. Configure MySQL credentials in `server/.env` (copy from `server/.env.example`):
-   ```env
-   DB_HOST=localhost
-   DB_PORT=3306
-   DB_USER=root
-   DB_PASSWORD=your_mysql_password
-   DB_NAME=shop_management
-   ```
+## Configure Supabase
 
-2. Install dependencies:
+1. Create a Supabase project.
+2. In the Supabase dashboard, open **Connect** and copy the PostgreSQL **Session pooler** connection string. Use the session pooler for the long-running Render API service.
+3. Copy `.env.example` to `.env` and set `DATABASE_URL` to that connection string. Keep the password private.
+4. Initialize the empty database:
+
    ```bash
-   cd server
    npm install
-   ```
-
-3. Initialize the database schema:
-   ```bash
    npm run db:init
    ```
-   This creates the tables without adding a default user. Add users to the `users` table with a bcrypt-hashed password; plaintext passwords are not accepted.
-   The inventory categories table is initialized with Stainless Steel, Aluminium, Copper, Brass, Cast Iron, Non-Stick, Plastic, Glass, Ceramic, and Wooden. Existing `steel`, `copper`, and `pital` product categories are normalized to Stainless Steel, Copper, and Brass. Categories added from the inventory page are saved in MySQL; categories assigned to products cannot be deleted until those products are moved.
-   The shop profile table is also initialized with the current shop details. Admin profile edits update the admin account and shop information together; shop details are reused in application branding and invoices.
 
-4. Test the MySQL connection:
+   The idempotent schema creates the application tables and default inventory categories. It does not create an admin account or insert inventory products.
+
+5. Create the first admin interactively. The password is hidden and hashed before it is stored:
+
+   ```bash
+   npm run admin:create
+   ```
+
+   This command refuses to run if the `users` table already contains an account.
+
+6. Test the connection and start the API:
+
    ```bash
    npm run db:test
+   npm start
    ```
 
-5. Start the Express API server:
-   ```bash
-   npm run dev
-   ```
+   The health endpoint is `/api/health`.
 
-6. To connect the React frontend to MySQL instead of mock data, set `VITE_USE_MOCK_DATA="false"` in the root `.env` file.
+## Render environment
+
+Set `DATABASE_URL`, `DATABASE_SSL=true`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `CLIENT_ORIGIN` in the Render service environment. Set `CLIENT_ORIGIN` to the deployed Netlify origin. Initialize the schema against Supabase with `npm run db:init` before deploying the API.
+
+## Frontend environment
+
+Set `VITE_USE_MOCK_DATA=false` and `VITE_API_BASE_URL` to the Render API URL ending in `/api` in Netlify, then redeploy.

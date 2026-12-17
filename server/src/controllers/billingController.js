@@ -3,7 +3,7 @@ import { calculateBillTotals } from '../utils/billingCalculations.js';
 
 export async function getAllBills(req, res, next) {
   try {
-    const [billRows] = await pool.query(
+    const { rows: billRows } = await pool.query(
       `SELECT id, bill_number, customer_name, customer_phone, discount_type, discount_value,
               subtotal, discount_amount, grand_total, created_at
        FROM bills
@@ -14,7 +14,7 @@ export async function getAllBills(req, res, next) {
       return res.json([]);
     }
 
-    const [itemRows] = await pool.query(
+    const { rows: itemRows } = await pool.query(
       `SELECT bill_id, product_id, product_name, selling_price, quantity, sale_type, weight_unit
        FROM bill_items`
     );
@@ -71,38 +71,38 @@ export async function createBill(req, res, next) {
       .json({ message: 'id, billNumber, and at least one bill item are required.' });
   }
 
-  const connection = await pool.getConnection();
+  const connection = await pool.connect();
 
   try {
-    await connection.beginTransaction();
+    await connection.query('BEGIN');
 
     const verifiedItems = [];
 
     for (const item of items) {
       const qty = Number(item.quantity);
       if (!item.productId || !Number.isFinite(qty) || qty <= 0) {
-        await connection.rollback();
+        await connection.query('ROLLBACK');
         return res.status(400).json({ message: 'Each item must have a valid productId and positive quantity.' });
       }
 
-      const [productRows] = await connection.query(
-        'SELECT id, name, selling_price, quantity, sale_type, weight_unit FROM products WHERE id = ? FOR UPDATE',
+      const { rows: productRows } = await connection.query(
+        'SELECT id, name, selling_price, quantity, sale_type, weight_unit FROM products WHERE id = $1 FOR UPDATE',
         [item.productId]
       );
 
       if (productRows.length === 0) {
-        await connection.rollback();
+        await connection.query('ROLLBACK');
         return res.status(404).json({ message: `Product ${item.productId} not found.` });
       }
 
       const product = productRows[0];
       const saleType = product.sale_type === 'weight' ? 'weight' : 'piece';
       if (saleType === 'piece' && !Number.isInteger(qty)) {
-        await connection.rollback();
+        await connection.query('ROLLBACK');
         return res.status(400).json({ message: `Product "${product.name}" is sold by piece and requires a whole-number quantity.` });
       }
       if (Number(product.quantity) < qty) {
-        await connection.rollback();
+        await connection.query('ROLLBACK');
         return res.status(400).json({
           message: `Insufficient stock for "${product.name}". Available: ${product.quantity}, requested: ${qty}.`,
         });
@@ -118,7 +118,7 @@ export async function createBill(req, res, next) {
       });
 
       await connection.query(
-        'UPDATE products SET quantity = quantity - ? WHERE id = ?',
+        'UPDATE products SET quantity = quantity - $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
         [qty, product.id]
       );
     }
@@ -130,7 +130,7 @@ export async function createBill(req, res, next) {
       `INSERT INTO bills (
         id, bill_number, customer_name, customer_phone,
         discount_type, discount_value, subtotal, discount_amount, grand_total, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [
         String(id).trim(),
         String(billNumber).trim(),
@@ -148,12 +148,12 @@ export async function createBill(req, res, next) {
     for (const item of verifiedItems) {
       await connection.query(
         `INSERT INTO bill_items (bill_id, product_id, product_name, selling_price, quantity, sale_type, weight_unit)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
         [String(id).trim(), item.productId, item.name, item.sellingPrice, item.quantity, item.saleType, item.weightUnit]
       );
     }
 
-    await connection.commit();
+    await connection.query('COMMIT');
 
     return res.status(201).json({
       id: String(id).trim(),
@@ -167,8 +167,8 @@ export async function createBill(req, res, next) {
       createdAt: createdAt.toISOString(),
     });
   } catch (error) {
-    await connection.rollback();
-    if (error.code === 'ER_DUP_ENTRY') {
+    await connection.query('ROLLBACK');
+    if (error.code === '23505') {
       return res.status(409).json({ message: 'Bill ID or Bill Number already exists.' });
     }
     return next(error);

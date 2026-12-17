@@ -23,7 +23,7 @@ function mapStaffRow(row) {
 
 export async function getAllStaff(req, res, next) {
   try {
-    const [rows] = await pool.query(
+    const { rows } = await pool.query(
       `SELECT id, name, phone, email, designation, joining_date, salary, status
        FROM staff
        ORDER BY created_at DESC, id ASC`
@@ -55,7 +55,7 @@ export async function createEmployee(req, res, next) {
 
     await pool.query(
       `INSERT INTO staff (id, name, phone, email, designation, joining_date, salary, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         String(id).trim(),
         String(name).trim(),
@@ -68,15 +68,15 @@ export async function createEmployee(req, res, next) {
       ]
     );
 
-    const [rows] = await pool.query(
+    const { rows } = await pool.query(
       `SELECT id, name, phone, email, designation, joining_date, salary, status
-       FROM staff WHERE id = ?`,
+       FROM staff WHERE id = $1`,
       [String(id).trim()]
     );
 
     return res.status(201).json(mapStaffRow(rows[0]));
   } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY') {
+    if (error.code === '23505') {
       return res.status(409).json({ message: 'Employee ID already exists.' });
     }
     return next(error);
@@ -86,9 +86,9 @@ export async function createEmployee(req, res, next) {
 export async function updateEmployee(req, res, next) {
   try {
     const { id } = req.params;
-    const [existingRows] = await pool.query(
+    const { rows: existingRows } = await pool.query(
       `SELECT id, name, phone, email, designation, joining_date, salary, status
-       FROM staff WHERE id = ?`,
+       FROM staff WHERE id = $1`,
       [id]
     );
 
@@ -112,8 +112,9 @@ export async function updateEmployee(req, res, next) {
 
     await pool.query(
       `UPDATE staff
-       SET name = ?, phone = ?, email = ?, designation = ?, joining_date = ?, salary = ?, status = ?
-       WHERE id = ?`,
+       SET name = $1, phone = $2, email = $3, designation = $4, joining_date = $5,
+           salary = $6, status = $7, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $8`,
       [
         nextEmployee.name,
         nextEmployee.phone,
@@ -135,9 +136,9 @@ export async function updateEmployee(req, res, next) {
 export async function deleteEmployee(req, res, next) {
   try {
     const { id } = req.params;
-    const [result] = await pool.query('DELETE FROM staff WHERE id = ?', [id]);
+    const result = await pool.query('DELETE FROM staff WHERE id = $1', [id]);
 
-    if (result.affectedRows === 0) {
+    if (result.rowCount === 0) {
       return res.status(404).json({ message: 'Employee not found.' });
     }
 

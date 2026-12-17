@@ -16,7 +16,7 @@ function mapProductRow(row) {
 
 export async function getAllProducts(req, res, next) {
   try {
-    const [rows] = await pool.query(
+    const { rows } = await pool.query(
       `SELECT id, name, category, purchase_price, selling_price, quantity, low_stock_threshold, sale_type, weight_unit
        FROM products
        ORDER BY created_at DESC, id ASC`
@@ -55,12 +55,12 @@ export async function createProduct(req, res, next) {
 
     const normalizedName = String(name).trim();
     const normalizedCategory = String(category).trim();
-    const [existingRows] = await pool.query(
+    const { rows: existingRows } = await pool.query(
       `SELECT id, name, category, purchase_price, selling_price, quantity, low_stock_threshold, sale_type, weight_unit
        FROM products
-       WHERE LOWER(TRIM(name)) = LOWER(TRIM(?))
-         AND LOWER(TRIM(category)) = LOWER(TRIM(?))
-         AND sale_type = ?
+       WHERE LOWER(TRIM(name)) = LOWER(TRIM($1))
+         AND LOWER(TRIM(category)) = LOWER(TRIM($2))
+         AND sale_type = $3
        LIMIT 1`,
       [normalizedName, normalizedCategory, normalizedSaleType]
     );
@@ -84,8 +84,10 @@ export async function createProduct(req, res, next) {
 
       await pool.query(
         `UPDATE products
-         SET name = ?, category = ?, purchase_price = ?, selling_price = ?, quantity = ?, low_stock_threshold = ?, sale_type = ?, weight_unit = ?
-         WHERE id = ?`,
+         SET name = $1, category = $2, purchase_price = $3, selling_price = $4,
+             quantity = $5, low_stock_threshold = $6, sale_type = $7, weight_unit = $8,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $9`,
         [
           normalizedName,
           normalizedCategory,
@@ -114,7 +116,7 @@ export async function createProduct(req, res, next) {
 
     await pool.query(
       `INSERT INTO products (id, name, category, purchase_price, selling_price, quantity, low_stock_threshold, sale_type, weight_unit)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [
         String(id).trim(),
         String(name).trim(),
@@ -128,15 +130,15 @@ export async function createProduct(req, res, next) {
       ]
     );
 
-    const [rows] = await pool.query(
+    const { rows } = await pool.query(
       `SELECT id, name, category, purchase_price, selling_price, quantity, low_stock_threshold, sale_type, weight_unit
-       FROM products WHERE id = ?`,
+       FROM products WHERE id = $1`,
       [String(id).trim()]
     );
 
     return res.status(201).json(mapProductRow(rows[0]));
   } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY') {
+    if (error.code === '23505') {
       return res.status(409).json({ message: 'Product ID already exists.' });
     }
     return next(error);
@@ -146,9 +148,9 @@ export async function createProduct(req, res, next) {
 export async function updateProduct(req, res, next) {
   try {
     const { id } = req.params;
-    const [existingRows] = await pool.query(
+    const { rows: existingRows } = await pool.query(
       `SELECT id, name, category, purchase_price, selling_price, quantity, low_stock_threshold, sale_type, weight_unit
-       FROM products WHERE id = ?`,
+       FROM products WHERE id = $1`,
       [id]
     );
 
@@ -196,8 +198,10 @@ export async function updateProduct(req, res, next) {
 
     await pool.query(
       `UPDATE products
-       SET name = ?, category = ?, purchase_price = ?, selling_price = ?, quantity = ?, low_stock_threshold = ?, sale_type = ?, weight_unit = ?
-       WHERE id = ?`,
+       SET name = $1, category = $2, purchase_price = $3, selling_price = $4,
+           quantity = $5, low_stock_threshold = $6, sale_type = $7, weight_unit = $8,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $9`,
       [
         nextProduct.name,
         nextProduct.category,
@@ -220,15 +224,15 @@ export async function updateProduct(req, res, next) {
 export async function deleteProduct(req, res, next) {
   try {
     const { id } = req.params;
-    const [result] = await pool.query('DELETE FROM products WHERE id = ?', [id]);
+    const result = await pool.query('DELETE FROM products WHERE id = $1', [id]);
 
-    if (result.affectedRows === 0) {
+    if (result.rowCount === 0) {
       return res.status(404).json({ message: 'Product not found.' });
     }
 
     return res.json({ id });
   } catch (error) {
-    if (error.code === 'ER_ROW_IS_REFERENCED_2') {
+    if (error.code === '23503') {
       return res
         .status(409)
         .json({ message: 'Cannot delete a product that is referenced by existing bills.' });

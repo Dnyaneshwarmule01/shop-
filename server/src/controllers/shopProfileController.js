@@ -13,7 +13,7 @@ function mapShopProfile(row) {
 
 export async function getShopProfile(_req, res, next) {
   try {
-    const [rows] = await pool.query(
+    const { rows } = await pool.query(
       'SELECT name, tagline, address, phone, email, gstin FROM shop_profile WHERE id = 1'
     );
     if (rows.length === 0) {

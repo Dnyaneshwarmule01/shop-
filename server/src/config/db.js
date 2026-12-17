@@ -1,28 +1,27 @@
-import mysql from 'mysql2/promise';
+import pg from 'pg';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT),
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
+const { Pool } = pg;
+
+if (!process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL must be set to the Supabase PostgreSQL connection string.');
+}
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: true },
+  max: 10,
 });
 
 export async function testConnection() {
-  const connection = await pool.getConnection();
+  const client = await pool.connect();
   try {
-    await connection.ping();
-    console.log(
-      `MySQL connected: ${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_NAME}`
-    );
+    await client.query('SELECT 1');
+    console.log('Supabase PostgreSQL connected.');
   } finally {
-    connection.release();
+    client.release();
   }
 }
 

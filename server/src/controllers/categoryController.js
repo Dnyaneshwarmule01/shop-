@@ -2,7 +2,7 @@ import pool from '../config/db.js';
 
 export async function getAllCategories(_req, res, next) {
   try {
-    const [rows] = await pool.query(
+    const { rows } = await pool.query(
       `SELECT name FROM categories
        UNION
        SELECT DISTINCT category AS name FROM products
@@ -26,10 +26,10 @@ export async function createCategory(req, res, next) {
       return res.status(400).json({ message: 'Category name must be 80 characters or fewer.' });
     }
 
-    const [existingRows] = await pool.query(
-      `SELECT name FROM categories WHERE name = ?
+    const { rows: existingRows } = await pool.query(
+      `SELECT name FROM categories WHERE LOWER(name) = LOWER($1)
        UNION
-       SELECT category AS name FROM products WHERE category = ?
+       SELECT category AS name FROM products WHERE LOWER(category) = LOWER($2)
        LIMIT 1`,
       [name, name]
     );
@@ -37,10 +37,10 @@ export async function createCategory(req, res, next) {
       return res.status(409).json({ message: 'Category already exists.' });
     }
 
-    await pool.query('INSERT INTO categories (name) VALUES (?)', [name]);
+    await pool.query('INSERT INTO categories (name) VALUES ($1)', [name]);
     return res.status(201).json({ name });
   } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY') {
+    if (error.code === '23505') {
       return res.status(409).json({ message: 'Category already exists.' });
     }
     return next(error);
@@ -54,8 +54,8 @@ export async function deleteCategory(req, res, next) {
       return res.status(400).json({ message: 'Category name is required.' });
     }
 
-    const [productRows] = await pool.query(
-      'SELECT COUNT(*) AS product_count FROM products WHERE category = ?',
+    const { rows: productRows } = await pool.query(
+      'SELECT COUNT(*) AS product_count FROM products WHERE LOWER(category) = LOWER($1)',
       [name]
     );
     if (Number(productRows[0].product_count) > 0) {
@@ -64,8 +64,8 @@ export async function deleteCategory(req, res, next) {
       });
     }
 
-    const [result] = await pool.query('DELETE FROM categories WHERE name = ?', [name]);
-    if (result.affectedRows === 0) {
+    const result = await pool.query('DELETE FROM categories WHERE LOWER(name) = LOWER($1)', [name]);
+    if (result.rowCount === 0) {
       return res.status(404).json({ message: 'Category not found.' });
     }
 

@@ -1,6 +1,6 @@
 # Shop Management System
 
-A modular React + Vite frontend for managing **Inventory**, **Staff**, and **Bill Generation**, architected for future Node.js, Express, and MySQL integration.
+A modular React + Vite frontend for managing **Inventory**, **Staff**, and **Bill Generation**, connected to a Node.js/Express API with Supabase PostgreSQL.
 
 ## Tech Stack
 
@@ -11,6 +11,7 @@ A modular React + Vite frontend for managing **Inventory**, **Staff**, and **Bil
 - **State Management:** React Context API
 - **PDF Generation:** jsPDF
 - **HTTP Client:** Axios
+- **Database:** Supabase PostgreSQL (through the Express API)
 
 ## Core Modules
 
@@ -30,7 +31,7 @@ A modular React + Vite frontend for managing **Inventory**, **Staff**, and **Bil
 - `src/layouts/` — Responsive `DashboardLayout` and `AuthLayout`.
 - `src/pages/` — Route-level page wrappers.
 - `src/routes/` — Centralized route paths, route guards, and router configuration.
-- `src/services/` — Axios API client and service adapters ready for Node.js/Express/MySQL.
+- `src/services/` — Axios API client and service adapters for the Express API.
 - `src/utils/` — Pure calculation, formatting, validation, and jsPDF helpers.
 
 ## Getting Started

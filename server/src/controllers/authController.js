@@ -10,8 +10,8 @@ export async function login(req, res, next) {
       return res.status(400).json({ message: 'Email and password are required.' });
     }
 
-    const [rows] = await pool.query(
-      'SELECT id, name, email, password_hash, role FROM users WHERE email = ? LIMIT 1',
+    const { rows } = await pool.query(
+      'SELECT id, name, email, password_hash, role FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1',
       [String(email).trim()]
     );
 
@@ -97,17 +97,17 @@ export async function updateProfile(req, res, next) {
       }
     }
 
-    connection = await pool.getConnection();
-    await connection.beginTransaction();
+    connection = await pool.connect();
+    await connection.query('BEGIN');
     transactionStarted = true;
-    await connection.query('UPDATE users SET name = ?, email = ? WHERE id = ?', [name, email, userId]);
-    const [rows] = await connection.query(
-      'SELECT id, name, email, role FROM users WHERE id = ? LIMIT 1',
+    await connection.query('UPDATE users SET name = $1, email = $2 WHERE id = $3', [name, email, userId]);
+    const { rows } = await connection.query(
+      'SELECT id, name, email, role FROM users WHERE id = $1 LIMIT 1',
       [userId]
     );
 
     if (rows.length === 0) {
-      await connection.rollback();
+      await connection.query('ROLLBACK');
       transactionStarted = false;
       return res.status(404).json({ message: 'Admin account not found.' });
     }
@@ -115,7 +115,7 @@ export async function updateProfile(req, res, next) {
     if (shopProfile) {
       await connection.query(
         `UPDATE shop_profile
-         SET name = ?, tagline = ?, address = ?, phone = ?, email = ?, gstin = ?
+         SET name = $1, tagline = $2, address = $3, phone = $4, email = $5, gstin = $6
          WHERE id = 1`,
         [
           shopProfile.name.trim(),
@@ -127,12 +127,12 @@ export async function updateProfile(req, res, next) {
         ]
       );
     }
-    const [shopRows] = shopProfile
-      ? await connection.query(
+    const shopRows = shopProfile
+      ? (await connection.query(
           'SELECT name, tagline, address, phone, email, gstin FROM shop_profile WHERE id = 1'
-        )
-      : [[]];
-    await connection.commit();
+        )).rows
+      : [];
+    await connection.query('COMMIT');
     transactionStarted = false;
 
     return res.json(
@@ -141,8 +141,8 @@ export async function updateProfile(req, res, next) {
         : rows[0]
     );
   } catch (error) {
-    if (transactionStarted) await connection.rollback();
-    if (error.code === 'ER_DUP_ENTRY') {
+    if (transactionStarted) await connection.query('ROLLBACK');
+    if (error.code === '23505') {
       return res.status(409).json({ message: 'That email address is already associated with an account.' });
     }
     return next(error);
