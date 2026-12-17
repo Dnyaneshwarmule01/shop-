@@ -5,12 +5,21 @@ import { APP_CONFIG } from '../constants/appConfig';
  */
 export function formatCurrency(amount) {
   const numericAmount = Number(amount) || 0;
-  return new Intl.NumberFormat(APP_CONFIG.LOCALE, {
-    style: 'currency',
-    currency: APP_CONFIG.CURRENCY_CODE,
+  const options = {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
+  };
+  const formattedAmount = new Intl.NumberFormat(APP_CONFIG.LOCALE, {
+    ...options,
+    ...(APP_CONFIG.CURRENCY_CODE
+      ? { style: 'currency', currency: APP_CONFIG.CURRENCY_CODE }
+      : {}),
   }).format(numericAmount);
+
+  if (!APP_CONFIG.CURRENCY_CODE && APP_CONFIG.CURRENCY_SYMBOL) {
+    return `${APP_CONFIG.CURRENCY_SYMBOL}${formattedAmount}`;
+  }
+  return formattedAmount;
 }
 
 /**

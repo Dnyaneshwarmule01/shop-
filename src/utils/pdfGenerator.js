@@ -1,14 +1,8 @@
 import { jsPDF } from 'jspdf';
-import { APP_CONFIG } from '../constants/appConfig';
-import { formatDateTime } from './formatters';
+import { formatCurrency, formatDateTime } from './formatters';
 
 function formatPdfCurrency(amount) {
-  const numericAmount = Number(amount) || 0;
-  const formatted = new Intl.NumberFormat(APP_CONFIG.LOCALE, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(numericAmount);
-  return `Rs. ${formatted}`;
+  return formatCurrency(amount);
 }
 
 /**
